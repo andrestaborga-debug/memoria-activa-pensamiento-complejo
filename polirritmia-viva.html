@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polirritmia viva · Composición Compleja</title>
+<style>
+  :root {
+    --bg: #f5f1e8;
+    --paper: #fbf8f1;
+    --ink: #2a2620;
+    --ink-soft: #5b5246;
+    --muted: #7a7060;
+    --rule: #d9cfb8;
+    --accent: #8b3a1f;
+    --v1: #8b3a1f;
+    --v2: #2f6f8f;
+    --v3: #6b7a2a;
+    --v4: #8a5a9e;
+    --ok: #2f7d4a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Crimson Pro', 'Crimson Text', Georgia, 'Times New Roman', serif;
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .sans { font-family: -apple-system, 'Segoe UI', Inter, sans-serif; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 32px 20px 60px; }
+  .kicker {
+    font-family: -apple-system, 'Segoe UI', Inter, sans-serif;
+    text-transform: uppercase; letter-spacing: 0.22em; font-size: 11px;
+    color: var(--muted); margin-bottom: 14px;
+  }
+  .kicker a { color: var(--muted); }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 500; margin: 0 0 12px; line-height: 1.1; letter-spacing: -0.015em; }
+  h1 em, h2 em { color: var(--accent); font-style: italic; }
+  h2 { font-weight: 500; font-size: 1.5em; margin: 40px 0 10px; }
+  .lead { font-size: 1.08em; color: var(--ink-soft); max-width: 720px; margin: 0 0 26px; }
+
+  .stage {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 28px; align-items: start;
+  }
+  @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--paper); border: 1px solid var(--rule); padding: 18px; }
+  canvas { width: 100%; height: auto; display: block; aspect-ratio: 1 / 1; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;
+    font-family: -apple-system, 'Segoe UI', Inter, sans-serif;
+  }
+  .stat { border-top: 2px solid var(--rule); padding-top: 6px; }
+  .stat b { display: block; font-size: 1.5em; font-weight: 600; color: var(--ink); }
+  .stat span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+
+  .pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .pad {
+    position: relative; aspect-ratio: 1 / 1;
+    border: 2px solid var(--vc); background: #fff; color: var(--vc);
+    font-family: -apple-system, 'Segoe UI', Inter, sans-serif;
+    cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; padding: 4px; border-radius: 6px; transition: transform .06s, background .12s;
+  }
+  .pad:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .pad .num { position: absolute; top: 4px; left: 7px; font-size: 10px; opacity: .55; }
+  .pad .key { position: absolute; top: 4px; right: 7px; font-size: 10px; opacity: .55; text-transform: uppercase; }
+  .pad .big { font-size: clamp(16px, 3vw, 26px); font-weight: 600; line-height: 1; }
+  .pad .small { font-size: 11px; line-height: 1.2; text-align: center; }
+  .pad.hit { transform: scale(.94); background: var(--vc); color: #fff; }
+  .pad.off { opacity: .45; }
+  .pad.learn { outline: 3px dashed var(--ink); outline-offset: 2px; }
+  .pad.col-toggle.on { background: color-mix(in srgb, var(--vc) 14%, #fff); }
+
+  .legend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 8px;
+    font-family: -apple-system, 'Segoe UI', Inter, sans-serif; font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .1em; text-align: center; }
+
+  .controls { margin-top: 18px; display: grid; gap: 12px; font-family: -apple-system, 'Segoe UI', Inter, sans-serif; font-size: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button.main, button.ghost, select {
+    font: inherit; padding: 9px 16px; border-radius: 4px; cursor: pointer;
+  }
+  button.main { background: var(--accent); color: var(--paper); border: 1px solid var(--accent); font-weight: 600; }
+  button.ghost, select { background: var(--paper); color: var(--ink); border: 1px solid var(--rule); }
+  button.ghost:hover, select:hover { border-color: var(--accent); }
+  input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+  .status { font-size: 13px; color: var(--ink-soft); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #bbb; margin-right: 6px; vertical-align: middle; }
+  .dot.live { background: var(--ok); }
+  .hint { font-size: 12.5px; color: var(--muted); }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  ol, ul { padding-left: 1.2em; }
+  li { margin-bottom: 6px; }
+  kbd { font-family: ui-monospace, Menlo, monospace; font-size: .85em; background: #fff; border: 1px solid var(--rule); border-bottom-width: 2px; padding: 1px 6px; border-radius: 3px; }
+  .note { border-left: 3px solid var(--accent); padding: 10px 16px; background: var(--paper); color: var(--ink-soft); font-size: .95em; }
+  .meta { border-top: 1px solid var(--rule); margin-top: 44px; padding-top: 16px; font-size: .85em; color: var(--muted); }
+  .meta a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="kicker"><a href="composicion-compleja-12.html">Composición Compleja</a> · Sesión 03 · Ritmo de grupo</div>
+  <h1>Polirritmia <em>viva</em></h1>
+  <p class="lead">
+    Cuatro voces dividen el mismo ciclo en partes distintas: 2, 3, 4, 5… Ninguna voz contiene el patrón que se escucha. El patrón <em>emerge</em> de cómo se cruzan. Tócalo con los 16 pads de tu Maschine Mikro, con el teclado o con la pantalla.
+  </p>
+
+  <div class="stage">
+    <div class="panel">
+      <canvas id="wheel" width="900" height="900" aria-label="Círculo del ciclo: cada anillo es una voz, el anillo exterior es el patrón emergente"></canvas>
+      <div class="stats">
+        <div class="stat"><b id="sRatio">2 : 3</b><span>Proporción</span></div>
+        <div class="stat"><b id="sUnion">4</b><span>Golpes del patrón</span></div>
+        <div class="stat"><b id="sCoin">1</b><span>Coincidencias</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="legend"><div>Golpe</div><div>Menos</div><div>Más</div><div>Activa</div></div>
+      <div class="pads" id="pads"></div>
+
+      <div class="controls">
+        <div class="row">
+          <button class="main" id="play">▶ Iniciar</button>
+          <label for="tempo">Ciclo</label>
+          <input type="range" id="tempo" min="1" max="6" step="0.1" value="2.4">
+          <span id="tempoVal">2.4 s</span>
+        </div>
+        <div class="row">
+          <span class="status"><span class="dot" id="midiDot"></span><span id="midiStatus">MIDI: sin conectar</span></span>
+        </div>
+        <div class="row">
+          <label for="base">Notas de los pads</label>
+          <select id="base">
+            <option value="36">C1 – D#2 (36–51)</option>
+            <option value="0">C-2 – D#-1 (0–15)</option>
+            <option value="12">C-1 – D#0 (12–27)</option>
+            <option value="24">C0 – D#1 (24–39)</option>
+            <option value="learn">Aprendidas</option>
+          </select>
+          <button class="ghost" id="learnBtn">Aprender pads</button>
+        </div>
+        <div class="hint" id="lastNote">Última nota recibida: —</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Cómo <em>tocarlo</em></h2>
+  <div class="cols">
+    <div>
+      <p>Cada <strong>fila</strong> de pads es una voz, de abajo hacia arriba: <span style="color:var(--v1)">bombo</span>, <span style="color:var(--v2)">caja</span>, <span style="color:var(--v3)">shaker</span> y <span style="color:var(--v4)">clave</span>. Las cuatro columnas hacen siempre lo mismo:</p>
+      <ol>
+        <li><strong>Golpe</strong>: tocas tú esa voz. Tu golpe queda marcado en su anillo, en verde si cayó cerca de un pulso.</li>
+        <li><strong>Menos</strong>: divide el ciclo en una parte menos.</li>
+        <li><strong>Más</strong>: divide el ciclo en una parte más.</li>
+        <li><strong>Activa</strong>: enciende o silencia la voz automática.</li>
+      </ol>
+      <p class="hint">Teclado: filas <kbd>Z X C V</kbd> · <kbd>A S D F</kbd> · <kbd>Q W E R</kbd> · <kbd>1 2 3 4</kbd> (de abajo hacia arriba). <kbd>Espacio</kbd> inicia o detiene.</p>
+    </div>
+    <div>
+      <p><strong>Conectar la Maschine Mikro MK3</strong></p>
+      <ol>
+        <li>Conéctala por USB y abre esta página en <strong>Chrome o Edge</strong>. El navegador te pedirá permiso para usar MIDI: acéptalo.</li>
+        <li>Pon el equipo en <strong>modo MIDI</strong>: el manual indica <kbd>Shift</kbd> + <kbd>Project</kbd>. Puede requerir que el software de Native Instruments esté instalado.</li>
+        <li>Toca un pad. Si el pad que se ilumina en pantalla no coincide, prueba otra opción en <em>Notas de los pads</em> o usa <strong>Aprender pads</strong> y toca los 16 en orden, del 1 (abajo a la izquierda) al 16.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>Qué <em>observar</em></h2>
+  <div class="cols">
+    <div>
+      <p>El anillo exterior es el <strong>patrón emergente</strong>: la unión de todas las voces. Con 2 y 3 aparecen 4 golpes distintos, no 5, porque las dos voces coinciden al inicio del ciclo. Con 3 y 4 son 6. Con 4 y 6, solo 8.</p>
+      <p>Las coincidencias (el centro se enciende) son los puntos donde las voces se ponen de acuerdo sin que nadie las coordine. Su número es el máximo común divisor de las divisiones: 4 y 6 coinciden 2 veces por ciclo; 5 y 7, una sola.</p>
+    </div>
+    <div class="note">
+      <p><strong>Auto-organización y emergencia.</strong> Como en el juego de la sesión 03 (A palmea en 3, B en 2, C en 4), el todo es más y menos que la suma de las partes: más, porque surge una forma rítmica que ninguna voz tiene; menos, porque cada voz pierde independencia al quedar ligada a las otras.</p>
+      <p>Variante para el taller: una persona toca solo la columna <em>Golpe</em> de una voz con la voz automática apagada, y el grupo escucha si logra sostener su parte dentro del patrón de las demás.</p>
+    </div>
+  </div>
+
+  <div class="meta">
+    Parte de <a href="index.html">Memoria Activa del Pensamiento Complejo</a>. Sonidos sintetizados en el navegador, sin muestras externas. Material bajo <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Estado ----------
+  const VOICES = [
+    { name: 'Bombo',  color: '#8b3a1f', n: 2, on: true  },
+    { name: 'Caja',   color: '#2f6f8f', n: 3, on: true  },
+    { name: 'Shaker', color: '#6b7a2a', n: 4, on: false },
+    { name: 'Clave',  color: '#8a5a9e', n: 5, on: false },
+  ];
+  const MIN_N = 1, MAX_N = 12;
+  const KEYS = [['z','x','c','v'], ['a','s','d','f'], ['q','w','e','r'], ['1','2','3','4']];
+  const COLS = ['hit', 'minus', 'plus', 'toggle'];
+
+  let ctx = null, master = null, noiseBuf = null;
+  let running = false;
+  let cycleDur = 2.4;
+  let cycleStart = 0;          // tiempo de audio del inicio del ciclo 0
+  const next = VOICES.map(() => ({ cycle: 0, k: 0 }));
+  const flashes = [];          // {t, v, k}
+  const liveHits = [];         // {t, v, phase, good}
+  let coinFlash = -1;
+  let schedTimer = null;
+
+  // ---------- Audio ----------
+  function initAudio() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4;
+    master = ctx.createGain(); master.gain.value = 0.8;
+    master.connect(comp); comp.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  function env(g, t, peak, decay) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  }
+  function noise(t, dur) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    s.start(t, Math.random() * 0.5, dur + 0.05); return s;
+  }
+  const SOUNDS = [
+    (t, a) => { // bombo
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18);
+      env(g, t, 1.0 * a, 0.42); o.connect(g).connect(master); o.start(t); o.stop(t + 0.5);
+    },
+    (t, a) => { // caja
+      const n = noise(t, 0.2), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.8;
+      env(g, t, 0.55 * a, 0.18); n.connect(f).connect(g).connect(master);
+      const o = ctx.createOscillator(), g2 = ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(160, t + 0.08);
+      env(g2, t, 0.4 * a, 0.1); o.connect(g2).connect(master); o.start(t); o.stop(t + 0.15);
+    },
+    (t, a) => { // shaker
+      const n = noise(t, 0.08), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = 'highpass'; f.frequency.value = 6500;
+      env(g, t, 0.35 * a, 0.07); n.connect(f).connect(g).connect(master);
+    },
+    (t, a) => { // clave
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 2400;
+      env(g, t, 0.45 * a, 0.06); o.connect(g).connect(master); o.start(t); o.stop(t + 0.1);
+      const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+      o2.type = 'triangle'; o2.frequency.value = 1250;
+      env(g2, t, 0.2 * a, 0.08); o2.connect(g2).connect(master); o2.start(t); o2.stop(t + 0.1);
+    },
+  ];
+
+  // ---------- Planificador ----------
+  const beatTime = (v, c, k) => cycleStart + c * cycleDur + k * cycleDur / VOICES[v].n;
+
+  function resyncVoice(v) {
+    // Coloca la siguiente nota de la voz v en el primer pulso posterior a "ahora".
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.01;
+    const pos = (now - cycleStart) / cycleDur;
+    let c = Math.floor(pos);
+    let k = Math.ceil((pos - c) * VOICES[v].n - 1e-9);
+    if (k >= VOICES[v].n) { c += 1; k = 0; }
+    next[v] = { cycle: c, k };
+  }
+
+  function scheduler() {
+    const horizon = ctx.currentTime + 0.12;
+    VOICES.forEach((voice, v) => {
+      let nx = next[v];
+      let t = beatTime(v, nx.cycle, nx.k);
+      while (t < horizon) {
+        if (voice.on) {
+          SOUNDS[v](t, nx.k === 0 ? 1 : 0.75);
+          flashes.push({ t, v, k: nx.k });
+        }
+        nx.k++; if (nx.k >= voice.n) { nx.k = 0; nx.cycle++; }
+        t = beatTime(v, nx.cycle, nx.k);
+      }
+    });
+  }
+
+  function start() {
+    initAudio();
+    ctx.resume();
+    cycleStart = ctx.currentTime + 0.08;
+    VOICES.forEach((_, v) => { next[v] = { cycle: 0, k: 0 }; });
+    running = true;
+    schedTimer = setInterval(scheduler, 25);
+    scheduler();
+    playBtn.textContent = '■ Detener';
+  }
+  function stop() {
+    running = false;
+    clearInterval(schedTimer);
+    playBtn.textContent = '▶ Iniciar';
+  }
+
+  // ---------- Matemática del patrón ----------
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  function patternInfo() {
+    const active = VOICES.map((v, i) => ({ ...v, i })).filter(v => v.on);
+    const counts = new Map(); // fracción reducida -> nº de voces
+    active.forEach(v => {
+      for (let k = 0; k < v.n; k++) {
+        const g = gcd(k, v.n), key = (k / g) + '/' + (v.n / g);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+    });
+    const points = [...counts.entries()].map(([key, c]) => {
+      const [a, b] = key.split('/').map(Number); return { f: a / b, c };
+    });
+    return { active, points, coin: points.filter(p => p.c > 1).length };
+  }
+  function updateStats() {
+    const { active, points, coin } = patternInfo();
+    document.getElementById('sRatio').textContent = active.length ? active.map(v => v.n).join(' : ') : '—';
+    document.getElementById('sUnion').textContent = points.length;
+    document.getElementById('sCoin').textContent = coin;
+  }
+
+  // ---------- Acciones de pads ----------
+  function action(index, velocity = 100) {
+    const v = Math.floor(index / 4), col = COLS[index % 4];
+    const voice = VOICES[v];
+    flashPad(index);
+    if (col === 'hit') {
+      initAudio(); ctx.resume();
+      const t = ctx.currentTime;
+      SOUNDS[v](t, Math.max(0.25, velocity / 127));
+      if (running) {
+        const phase = (((t - cycleStart) / cycleDur) % 1 + 1) % 1;
+        const step = 1 / voice.n;
+        const dist = Math.abs(phase / step - Math.round(phase / step)) * step;
+        liveHits.push({ t, v, phase, good: dist < Math.min(0.04, step * 0.2) });
+      }
+    } else if (col === 'minus' || col === 'plus') {
+      voice.n = Math.min(MAX_N, Math.max(MIN_N, voice.n + (col === 'plus' ? 1 : -1)));
+      resyncVoice(v);
+    } else {
+      voice.on = !voice.on;
+      resyncVoice(v);
+    }
+    renderPads(); updateStats();
+  }
+
+  // ---------- Pads en pantalla ----------
+  const padsEl = document.getElementById('pads');
+  const padEls = new Array(16);
+  // Orden visual: fila superior = pads 13–16 (como en el equipo)
+  for (let row = 3; row >= 0; row--) {
+    for (let c = 0; c < 4; c++) {
+      const idx = row * 4 + c;
+      const b = document.createElement('button');
+      b.className = 'pad col-' + COLS[c];
+      b.style.setProperty('--vc', VOICES[row].color);
+      b.dataset.idx = idx;
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (learning) return;
+        action(idx);
+      });
+      b.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); action(idx); } });
+      padsEl.appendChild(b); padEls[idx] = b;
+    }
+  }
+  function renderPads() {
+    padEls.forEach((b, idx) => {
+      const v = Math.floor(idx / 4), c = idx % 4, voice = VOICES[v];
+      const label = { hit: ['●', voice.name], minus: ['−', 'divide en ' + voice.n],
+        plus: ['+', 'divide en ' + voice.n], toggle: [voice.on ? 'ON' : 'OFF', voice.name] }[COLS[c]];
+      b.innerHTML = `<span class="num">${idx + 1}</span><span class="key">${KEYS[v][c]}</span>` +
+        `<span class="big">${label[0]}</span><span class="small">${label[1]}</span>`;
+      b.setAttribute('aria-label', `Pad ${idx + 1}: ${voice.name}, ${COLS[c] === 'hit' ? 'golpe' : COLS[c] === 'minus' ? 'menos' : COLS[c] === 'plus' ? 'más' : (voice.on ? 'activa' : 'silenciada')}`);
+      b.classList.toggle('on', COLS[c] === 'toggle' && voice.on);
+      b.classList.toggle('off', !voice.on && COLS[c] !== 'hit');
+      b.classList.toggle('learn', learning && idx === learnIdx);
+    });
+  }
+  function flashPad(idx) {
+    const b = padEls[idx]; b.classList.add('hit');
+    setTimeout(() => b.classList.remove('hit'), 110);
+  }
+
+  // ---------- Teclado ----------
+  window.addEventListener('keydown', e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); running ? stop() : start(); return; }
+    const k = e.key.toLowerCase();
+    for (let v = 0; v < 4; v++) {
+      const c = KEYS[v].indexOf(k);
+      if (c >= 0) { e.preventDefault(); action(v * 4 + c); return; }
+    }
+  });
+
+  // ---------- MIDI ----------
+  const baseSel = document.getElementById('base');
+  const learnBtn = document.getElementById('learnBtn');
+  const lastNoteEl = document.getElementById('lastNote');
+  const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const noteName = n => NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 2);
+  let learned = null;
+  try { learned = JSON.parse(localStorage.getItem('polirritmia-pads') || 'null'); } catch (_) {}
+  const savedBase = localStorage.getItem('polirritmia-base');
+  if (savedBase) baseSel.value = savedBase;
+  if (baseSel.value === 'learn' && !learned) baseSel.value = '36';
+  baseSel.addEventListener('change', () => {
+    if (baseSel.value === 'learn' && !learned) { startLearn(); return; }
+    localStorage.setItem('polirritmia-base', baseSel.value);
+  });
+
+  let learning = false, learnIdx = 0, learnMap = {};
+  function startLearn() {
+    learning = true; learnIdx = 0; learnMap = {};
+    learnBtn.textContent = 'Cancelar';
+    lastNoteEl.textContent = 'Toca el pad 1 (abajo a la izquierda).';
+    renderPads();
+  }
+  function endLearn(ok) {
+    learning = false; learnBtn.textContent = 'Aprender pads';
+    if (ok) {
+      learned = learnMap;
+      localStorage.setItem('polirritmia-pads', JSON.stringify(learned));
+      baseSel.value = 'learn'; localStorage.setItem('polirritmia-base', 'learn');
+      lastNoteEl.textContent = 'Listo: los 16 pads quedaron guardados en este navegador.';
+    } else if (baseSel.value === 'learn' && !learned) { baseSel.value = '36'; }
+    renderPads();
+  }
+  learnBtn.addEventListener('click', () => learning ? endLearn(false) : startLearn());
+
+  function padFromNote(note) {
+    if (baseSel.value === 'learn' && learned) return note in learned ? learned[note] : -1;
+    const i = note - Number(baseSel.value);
+    return i >= 0 && i < 16 ? i : -1;
+  }
+  function onMidi(e) {
+    const [st, note, vel] = e.data;
+    if ((st & 0xF0) !== 0x90 || vel === 0) return;
+    if (learning) {
+      if (note in learnMap) return;
+      learnMap[note] = learnIdx; flashPad(learnIdx); learnIdx++;
+      if (learnIdx >= 16) endLearn(true);
+      else { lastNoteEl.textContent = `Toca el pad ${learnIdx + 1}.`; renderPads(); }
+      return;
+    }
+    const idx = padFromNote(note);
+    lastNoteEl.textContent = `Última nota recibida: ${note} (${noteName(note)})` + (idx < 0 ? ' · no corresponde a ningún pad con esta opción' : ` → pad ${idx + 1}`);
+    if (idx >= 0) action(idx, vel);
+  }
+
+  const midiDot = document.getElementById('midiDot'), midiStatus = document.getElementById('midiStatus');
+  function refreshInputs(access) {
+    const names = [];
+    access.inputs.forEach(inp => { inp.onmidimessage = onMidi; names.push(inp.name); });
+    midiDot.classList.toggle('live', names.length > 0);
+    midiStatus.textContent = names.length ? 'MIDI: ' + names.join(', ') : 'MIDI: permitido, pero no hay equipos conectados';
+  }
+  if (navigator.requestMIDIAccess) {
+    navigator.requestMIDIAccess({ sysex: false }).then(access => {
+      refreshInputs(access);
+      access.onstatechange = () => refreshInputs(access);
+    }, () => { midiStatus.textContent = 'MIDI: el navegador no dio permiso'; });
+  } else {
+    midiStatus.textContent = 'MIDI: este navegador no lo admite (usa Chrome o Edge). El teclado y la pantalla sí funcionan.';
+  }
+
+  // ---------- Controles ----------
+  const playBtn = document.getElementById('play');
+  playBtn.addEventListener('click', () => running ? stop() : start());
+  const tempo = document.getElementById('tempo'), tempoVal = document.getElementById('tempoVal');
+  tempo.addEventListener('input', () => {
+    const nd = Number(tempo.value);
+    if (running && ctx) {
+      const now = ctx.currentTime, pos = (now - cycleStart) / cycleDur;
+      cycleDur = nd; cycleStart = now - pos * cycleDur;
+      VOICES.forEach((_, v) => resyncVoice(v));
+    } else cycleDur = nd;
+    tempoVal.textContent = nd.toFixed(1) + ' s';
+  });
+
+  // ---------- Dibujo ----------
+  const cv = document.getElementById('wheel'), g = cv.getContext('2d');
+  const W = cv.width, C = W / 2;
+  const R_OUT = W * 0.45, RINGS = [W * 0.17, W * 0.24, W * 0.31, W * 0.38];
+  const ang = f => -Math.PI / 2 + f * Math.PI * 2;
+  const pt = (r, f) => [C + r * Math.cos(ang(f)), C + r * Math.sin(ang(f))];
+
+  function draw() {
+    const now = ctx ? ctx.currentTime : 0;
+    const phase = running ? ((((now - cycleStart) / cycleDur) % 1) + 1) % 1 : 0;
+    g.clearRect(0, 0, W, W);
+
+    // Patrón emergente (anillo exterior)
+    const { points } = patternInfo();
+    g.strokeStyle = '#d9cfb8'; g.lineWidth = 2;
+    g.beginPath(); g.arc(C, C, R_OUT, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#7a7060'; g.font = '600 20px -apple-system, Segoe UI, sans-serif'; g.textAlign = 'center';
+    g.fillText('patrón emergente', C, 30);
+    if (points.length > 1) {
+      g.strokeStyle = 'rgba(42,38,32,.18)'; g.lineWidth = 2; g.beginPath();
+      [...points].sort((a, b) => a.f - b.f).forEach((p, i) => {
+        const [x, y] = pt(R_OUT, p.f); i ? g.lineTo(x, y) : g.moveTo(x, y);
+      });
+      g.closePath(); g.stroke();
+    }
+    points.forEach(p => {
+      const [x, y] = pt(R_OUT, p.f);
+      const d = Math.abs(phase - p.f), near = running && Math.min(d, 1 - d) < 0.012;
+      g.fillStyle = p.c > 1 ? '#2a2620' : '#7a7060';
+      g.beginPath(); g.arc(x, y, (p.c > 1 ? 13 : 9) + (near ? 6 : 0), 0, Math.PI * 2); g.fill();
+    });
+
+    // Anillos de voces
+    VOICES.forEach((voice, v) => {
+      const r = RINGS[v];
+      g.globalAlpha = voice.on ? 1 : 0.28;
+      g.strokeStyle = voice.color; g.lineWidth = 3;
+      g.beginPath(); g.arc(C, C, r, 0, Math.PI * 2); g.stroke();
+      for (let k = 0; k < voice.n; k++) {
+        const [x, y] = pt(r, k / voice.n);
+        const fl = flashes.find(f => f.v === v && f.k === k && now >= f.t && now - f.t < 0.15);
+        g.fillStyle = fl ? voice.color : '#fbf8f1';
+        g.strokeStyle = voice.color; g.lineWidth = 4;
+        g.beginPath(); g.arc(x, y, fl ? 17 : 11, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.globalAlpha = 1;
+    });
+
+    // Golpes en vivo
+    for (let i = liveHits.length - 1; i >= 0; i--) {
+      const h = liveHits[i], age = now - h.t;
+      if (age > cycleDur * 2) { liveHits.splice(i, 1); continue; }
+      const [x, y] = pt(RINGS[h.v], h.phase);
+      g.globalAlpha = Math.max(0, 1 - age / (cycleDur * 2));
+      g.strokeStyle = h.good ? '#2f7d4a' : '#c0392b'; g.lineWidth = 5;
+      g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = 1;
+    }
+
+    // Coincidencias: ¿hay ≥2 voces sonando ahora mismo?
+    const recent = flashes.filter(f => now >= f.t && now - f.t < 0.03);
+    const byT = {};
+    recent.forEach(f => { const key = f.t.toFixed(4); byT[key] = (byT[key] || 0) + 1; });
+    if (Object.values(byT).some(c => c > 1)) coinFlash = now;
+    const cAge = now - coinFlash, glow = coinFlash >= 0 && cAge < 0.3 ? 1 - cAge / 0.3 : 0;
+    g.fillStyle = `rgba(139,58,31,${0.12 + 0.75 * glow})`;
+    g.beginPath(); g.arc(C, C, W * 0.1 + glow * 12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = glow > 0.4 ? '#fbf8f1' : '#8b3a1f';
+    g.font = 'italic 500 30px Georgia, serif'; g.fillText(glow > 0 ? '¡juntas!' : 'ciclo', C, C + 10);
+
+    // Manecilla
+    if (running) {
+      const [x, y] = pt(R_OUT + 18, phase);
+      g.strokeStyle = 'rgba(42,38,32,.55)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(...pt(W * 0.1, phase)); g.lineTo(x, y); g.stroke();
+    }
+
+    // Limpieza
+    while (flashes.length && now - flashes[0].t > 1) flashes.shift();
+    requestAnimationFrame(draw);
+  }
+
+  renderPads(); updateStats(); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
